@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>LZR Quantum</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<!-- Telegram Login -->
+<script async src="https://telegram.org/js/telegram-widget.js?22"
+        data-telegram-login="sample_bot"
+        data-size="large"
+        data-userpic="false"
+        data-onauth="onTelegramAuth(user)"
+        data-request-access="write"></script>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial}
+body{
+background:radial-gradient(circle at top,#081a2b,#020617);
+color:#e5e7eb;
+padding:12px;
+}
+.app{max-width:420px;margin:auto}
+.card{
+background:#020617dd;
+border-radius:16px;
+padding:16px;
+margin-bottom:14px;
+box-shadow:0 0 18px #22c55e55;
+}
+h2,h3{color:#22c55e;text-align:center;margin-bottom:8px}
+input,select,button{
+width:100%;padding:10px;border:none;
+border-radius:10px;margin-top:8px;
+background:#0f172a;color:#e5e7eb;
+}
+button{background:#22c55e;color:#020617;font-weight:bold}
+.hidden{display:none}
+.timer{font-size:26px;text-align:center;color:#22c55e}
+.big{font-size:28px;text-align:center;margin:10px 0}
+.row{display:flex;justify-content:space-between;margin:6px 0}
+.badge{padding:4px 10px;border-radius:20px;font-size:12px}
+.win{background:#16a34a}
+.loss{background:#dc2626}
+.history{border-left:3px solid #22c55e;padding-left:10px;margin-top:8px}
+.neon{
+text-shadow:0 0 6px #22c55e,0 0 12px #22c55e;
+}
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+<div class="app" id="login">
+<div class="card">
+<h2 class="neon">LZR LOGIN</h2>
+<input id="user" placeholder="Username">
+<input id="pass" type="password" placeholder="Password">
+<input id="key" placeholder="Online Access Key">
+<button onclick="login()">LOGIN</button>
+<p id="msg" style="color:red;text-align:center"></p>
+
+<div style="margin-top:12px;text-align:center">
+<h3>OR Telegram Login</h3>
+</div>
+</div>
+</div>
+
+<!-- ADMIN PANEL -->
+<div class="app hidden" id="admin">
+<div class="card">
+<h2 class="neon">LZR ADMIN PANEL</h2>
+<input id="newUser" placeholder="New Username">
+<input id="newPass" placeholder="New Password">
+<button onclick="addUser()">ADD USER</button>
+<button onclick="logout()">LOGOUT</button>
+<p id="adminMsg"></p>
+</div>
+</div>
+
+<!-- MAIN APP -->
+<div class="app hidden" id="app">
+<div class="card">
+<h2 class="neon">LZR QUANTUM</h2>
+</div>
+
+<div class="card">
+<h3>Wingo Timer</h3>
+<select id="mode" onchange="changeMode()">
+<option value="30">Wingo 30s</option>
+<option value="60" selected>Wingo 1m</option>
+<option value="180">Wingo 3m</option>
+<option value="300">Wingo 5m</option>
+</select>
+<div class="timer" id="timer">01:00</div>
+</div>
+
+<div class="card">
+<h3>Prediction</h3>
+<div class="row"><span>Period</span><span id="period"></span></div>
+<div class="big neon" id="result">SMALL</div>
+<div style="text-align:center">Guesses: <span id="guess">1,2,4</span></div>
+<button onclick="predict()">RUN</button>
+</div>
+
+<div class="card">
+<h3>Performance</h3>
+<div class="row"><span>Wins</span><span id="w">0</span></div>
+<div class="row"><span>Loss</span><span id="l">0</span></div>
+<div class="row"><span>Accuracy</span><span id="acc">0%</span></div>
+</div>
+
+<div class="card">
+<h3>History</h3>
+<div id="history"></div>
+</div>
+
+<button onclick="logout()">LOGOUT</button>
+</div>
+
+<script>
+/* DATABASE (SIMULATED ONLINE) */
+let users = JSON.parse(localStorage.getItem("users")) || {
+  admin:{pass:"admin",role:"admin"},
+  demo:{pass:"1234",role:"user"}
+};
+let validKeys=["LZR-123","LZR-456","FREE-LZR"];
+
+function save(){localStorage.setItem("users",JSON.stringify(users));}
+
+/* LOGIN */
+function login(){
+if(!validKeys.includes(key.value)){
+msg.innerText="Invalid access key";
+return;
+}
+let u=users[user.value];
+if(u && u.pass===pass.value){
+login.classList.add("hidden");
+u.role==="admin"?admin.classList.remove("hidden"):app.classList.remove("hidden");
+}else msg.innerText="Wrong login";
+}
+
+/* TELEGRAM LOGIN */
+function onTelegramAuth(user){
+login.classList.add("hidden");
+app.classList.remove("hidden");
+}
+
+/* ADMIN */
+function addUser(){
+users[newUser.value]={pass:newPass.value,role:"user"};
+save();
+adminMsg.innerText="User added";
+}
+
+/* LOGOUT */
+function logout(){
+location.reload();
+}
+
+/* TIMER */
+let dur=60,time=60,w=0,l=0;
+function changeMode(){dur=parseInt(mode.value);time=dur;}
+function periodUpdate(){
+let d=new Date();
+period.innerText=d.getFullYear()+""+(d.getMonth()+1)+""+d.getDate()+""+
+d.getHours()+""+d.getMinutes()+""+d.getSeconds();
+}
+periodUpdate();
+setInterval(()=>{
+time--;if(time<=0){time=dur;periodUpdate();}
+let m=Math.floor(time/60),s=time%60;
+timer.innerText=(m<10?"0"+m:m)+":"+(s<10?"0"+s:s);
+},1000);
+
+/* PREDICT */
+function predict(){
+let r=Math.random()>0.5?"SMALL":"BIG";
+let g=r==="SMALL"?"0,1,3":"6,7,8";
+result.innerText=r;guess.innerText=g;
+let win=Math.random()>0.4;
+win?w++:l++;
+wEl.innerText=w;lEl.innerText=l;
+acc.innerText=((w/(w+l))*100||0).toFixed(2)+"%";
+let h=document.createElement("div");
+h.className="history";
+h.innerHTML=`${period.innerText}<br>${r} ${g}
+<span class="badge ${win?"win":"loss"}">${win?"WIN":"LOSS"}</span>`;
+history.prepend(h);
+}
+</script>
+
+</body>
+</html>
